@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Student Record Management</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js"></script>
+<body>
+  <h1>Student Record Management</h1>
+  <div class="form-row">
+    <input type="text" id="rollInput" placeholder="Roll No" />
+    <input type="text" id="nameInput" placeholder="Student Name" />
+    <input type="number" id="marksInput" placeholder="Marks (0-100)" min="0" max="100" />
+    <button onclick="addStudent()">Add Student</button>
+  </div>
+  <div class="form-row">
+    <input type="text" id="searchInput" placeholder="Search by Roll No or Name" oninput="searchStudent()" />
+    <button onclick="clearSearch()">Reset</button>
+  </div>
+  <div id="message" class="message"></div>
+  <table>
+    <thead>
+      <tr>
+        <th>Roll.No  </th>
+        <th>Name </th>
+        <th>Marks </th>
+        <th>Grade </th>
+      </tr>
+    </thead>
+    <tbody id="recordBody"></tbody>
+  </table>
+  <div id="summary" class="summary">Total Students: 0 | Average Marks: 0</div> 
+</body>
+</html>

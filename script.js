@@ -1,147 +1,117 @@
-const display = document.getElementById("display");
+const rolls = [];
+const names = [];
+const marks = [];
 
-let firstNumber = null;
-let operator = null;
-let secondNumber = "";
-let justCalculated = false;
+function calculateGrade(score) {
+  if (score >= 90) return "A+";
+  if (score >= 75) return "A";
+  if (score >= 60) return "B";
+  if (score >= 40) return "C";
+  return "F";
+}
 
-function updateDisplay() {
-  if (firstNumber === null) {
-    display.value = secondNumber || "0";
+function showMessage(text) {
+  document.getElementById("message").textContent = text;
+}
+
+function addStudent() {
+  const roll = document.getElementById("rollInput").value.trim();
+  const name = document.getElementById("nameInput").value.trim();
+  const score = Number(document.getElementById("marksInput").value);
+
+  if (!roll || !name || Number.isNaN(score) || score < 0 || score > 100) {
+    showMessage("Enter a valid roll number, name, and marks (0 to 100).");
     return;
   }
 
-  if (operator === null) {
-    display.value = firstNumber;
+  if (rolls.includes(roll)) {
+    showMessage("Roll number already exists.");
     return;
   }
 
-  display.value = secondNumber
-    ? `${firstNumber} ${operator} ${secondNumber}`
-    : `${firstNumber} ${operator}`;
+  rolls.push(roll);
+  names.push(name);
+  marks.push(score);
+
+  showMessage("");
+  clearInputs();
+  renderTable(rolls, names, marks);
+  updateSummary();
 }
 
-function enterNumber(value) {
-  if (justCalculated) {
-    firstNumber = null;
-    operator = null;
-    secondNumber = "";
-    justCalculated = false;
-  }
+function deleteStudent(index) {
+  rolls.splice(index, 1);
+  names.splice(index, 1);
+  marks.splice(index, 1);
 
-  if (operator === null) {
-    const base = firstNumber ?? "";
-    if (value === "." && base.includes(".")) {
-      return;
-    }
-    if (value === "." && base === "") {
-      firstNumber = "0.";
-    } else if (base === "0" && value !== ".") {
-      firstNumber = value;
-    } else {
-      firstNumber = base + value;
-    }
-  } else {
-    if (value === "." && secondNumber.includes(".")) {
-      return;
-    }
-    if (value === "." && secondNumber === "") {
-      secondNumber = "0.";
-    } else if (secondNumber === "0" && value !== ".") {
-      secondNumber = value;
-    } else {
-      secondNumber += value;
-    }
-  }
-
-  updateDisplay();
+  renderTable(rolls, names, marks);
+  updateSummary();
 }
 
-function chooseOperator(nextOperator) {
-  if (firstNumber === null) {
-    firstNumber = "0";
-  }
-
-  if (operator !== null && secondNumber !== "") {
-    const result = compute(
-      parseFloat(firstNumber),
-      parseFloat(secondNumber),
-      operator
-    );
-    firstNumber = formatResult(result);
-    secondNumber = "";
-  }
-
-  operator = nextOperator;
-  justCalculated = false;
-  updateDisplay();
-}
-
-function calculate() {
-  if (firstNumber === null || operator === null || secondNumber === "") {
+function searchStudent() {
+  const query = document.getElementById("searchInput").value.trim().toLowerCase();
+  if (!query) {
+    renderTable(rolls, names, marks);
     return;
   }
 
-  const result = compute(
-    parseFloat(firstNumber),
-    parseFloat(secondNumber),
-    operator
-  );
+  const filteredRolls = [];
+  const filteredNames = [];
+  const filteredMarks = [];
 
-  firstNumber = formatResult(result);
-  operator = null;
-  secondNumber = "";
-  justCalculated = true;
-  updateDisplay();
-}
-
-function clearDisplay() {
-  firstNumber = null;
-  operator = null;
-  secondNumber = "";
-  justCalculated = false;
-  updateDisplay();
-}
-
-function deletelast() {
-  if (justCalculated) {
-    clearDisplay();
-    return;
+  for (let i = 0; i < rolls.length; i++) {
+    const matchRoll = rolls[i].toLowerCase().includes(query);
+    const matchName = names[i].toLowerCase().includes(query);
+    if (matchRoll || matchName) {
+      filteredRolls.push(rolls[i]);
+      filteredNames.push(names[i]);
+      filteredMarks.push(marks[i]);
+    }
   }
 
-  if (operator === null) {
-    if (!firstNumber) return;
-    firstNumber = firstNumber.length > 1 ? firstNumber.slice(0, -1) : null;
-  } else if (secondNumber !== "") {
-    secondNumber = secondNumber.slice(0, -1);
-  } else {
-    // Remove the operator if no second number has been typed yet
-    operator = null;
-  }
-
-  updateDisplay();
+  renderTable(filteredRolls, filteredNames, filteredMarks, true);
 }
 
-function compute(a, b, op) {
-  switch (op) {
-    case "+":
-      return a + b;
-    case "-":
-      return a - b;
-    case "×":
-      return a * b;
-    case "÷":
-      return b === 0 ? NaN : a / b;
-    case "%":
-      return a % b;
-    default:
-      return b;
-  }
+function clearSearch() {
+  document.getElementById("searchInput").value = "";
+  renderTable(rolls, names, marks);
 }
 
-function formatResult(value) {
-  if (Number.isNaN(value) || !Number.isFinite(value)) {
-    return "Error";
+function clearInputs() {
+  document.getElementById("rollInput").value = "";
+  document.getElementById("nameInput").value = "";
+  document.getElementById("marksInput").value = "";
+}
+
+function updateSummary() {
+  const total = marks.length;
+  let sum = 0;
+
+  for (let i = 0; i < total; i++) {
+    sum += marks[i];
   }
-  return String(Math.round(value * 1e12) / 1e12);
+
+  const avg = total === 0 ? 0 : (sum / total).toFixed(2);
+  document.getElementById("summary").textContent =
+    `Total Students: ${total} | Average Marks: ${avg}`;
+}
+
+function renderTable(rollList, nameList, markList, isFiltered = false) {
+  const tbody = document.getElementById("recordBody");
+  tbody.innerHTML = "";
+
+  for(let i = 0; i < rollList.length; i++) {
+    const actualIndex = isFiltered ? rolls.indexOf(rollList[i]) : i;
+    const row = document.createElement("tr");
+
+    row.innerHTML = `
+      <td>${rollList[i]}</td>
+      <td>${nameList[i]}</td>
+      <td>${markList[i]}</td>
+      <td>${calculateGrade(markList[i])}</td>
+      <td><button onclick="deleteStudent(${actualIndex})">Delete</button></td>
+    `;
+
+    tbody.appendChild(row);
+  }
 }
